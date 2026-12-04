@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indovina Chi? Famosi</title>
+<meta name="description" content="Indovina Chi con i personaggi famosi, da giocare con gli amici dal telefono">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: giocattolo da tavolo, allegro, diretto, in italiano
+   IDEA: la plancia di Indovina Chi? con le finestrelle che si ribaltano
+   PICTURE: i giocatori sono finestrelle sulla plancia; chi viene scoperto si abbassa
+   COLOUR and TYPE: blu plancia a tutto schermo, rosso plastica, giallo turno; Lilita One + Nunito
+   LAYOUT: una colonna da telefono, vassoi bianchi sulla plancia blu */
+:root{color-scheme:light dark;--bg:light-dark(#2453d6,#0c1736);--tray:light-dark(#fff,#17234b);--ink:light-dark(#13203f,#eef2ff);--mut:light-dark(#5b6687,#a9b4d6);--line:light-dark(#dfe4f2,#2b3868);--red:light-dark(#e2323b,#ff5a5f);--yel:#ffc83d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.disp{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+.wrap{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 48px}
+.tray{background:var(--tray);color:var(--ink);border-radius:18px;padding:16px;margin-top:14px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.btn{font:800 16px Nunito,sans-serif;min-height:46px;padding:10px 18px;border:0;border-radius:12px;background:var(--red);color:#fff;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.22)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.22)}.btn:disabled{opacity:.45;cursor:default}
+.btn.y{background:var(--yel);color:#13203f}.btn.g{background:var(--line);color:var(--ink);box-shadow:none}
+input[type=text]{font:16px Nunito,sans-serif;width:100%;min-height:46px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--tray);color:var(--ink)}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>input{flex:1 1 180px}
+.mut{color:var(--mut)}small{font-size:13px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top h1{font-size:clamp(32px,8vw,48px)}.top p{margin:2px 0 0;color:var(--yel);font-weight:800}
+.pill{font:22px "Lilita One";background:var(--yel);color:#13203f;padding:6px 12px;border-radius:10px;letter-spacing:.08em}
+</style>
+<header class="top">
+  <div><h1>Indovina Chi?</h1><p>Edizione personaggi famosi</p></div>
+  <div class="row" id="hdrGame" hidden><span class="pill" id="codePill"></span><button class="btn g" data-act="leave" style="background:rgba(255,255,255,.18);color:#fff">Esci</button></div>
+</header>
+
+<style>
+.mini{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:22px 0 6px}
+.frame{aspect-ratio:1;border:6px solid var(--red);border-radius:12px 12px 4px 4px;display:grid;place-items:center;background:light-dark(hsl(var(--h,45) 80% 86%),hsl(var(--h,45) 38% 30%));box-shadow:inset 0 -10px 0 rgba(0,0,0,.1);overflow:hidden;color:var(--ink)}
+.frame b{font:clamp(26px,6vw,40px) "Lilita One"}
+.frame img{width:100%;height:100%;object-fit:cover}
+.flip{transition:transform .6s cubic-bezier(.5,1.6,.5,1),opacity .6s;transform-origin:50% 100%}
+.down .flip,.flip.down{transform:perspective(600px) rotateX(62deg);opacity:.55}
+@media(max-width:600px){.mini{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.open button{width:100%;text-align:start;margin-top:8px}
+</style>
+<section id="home">
+  <div class="mini" aria-hidden="true">
+    <div class="frame flip" style="--h:10"><b>?</b></div><div class="frame flip down" style="--h:200"><b>?</b></div><div class="frame flip" style="--h:45"><b>?</b></div>
+    <div class="frame flip" style="--h:280"><b>?</b></div><div class="frame flip" style="--h:150"><b>?</b></div><div class="frame flip down" style="--h:330"><b>?</b></div>
+  </div>
+  <div class="tray">
+    <h2 style="font-size:26px">Come ti chiami?</h2>
+    <p class="mut" style="margin:4px 0 10px">Ognuno sceglie in segreto un personaggio famoso, poi a turno fate domande sì/no per scoprire quello degli altri.</p>
+    <input type="text" id="name" maxlength="20" placeholder="Il tuo nome" autocomplete="nickname">
+    <div class="row" style="margin-top:12px"><button class="btn" data-act="create" id="createBtn" disabled>Crea una partita</button></div>
+    <div class="row" style="margin-top:12px"><input type="text" id="joinCode" maxlength="4" placeholder="Codice (es. ROMA)" autocapitalize="characters"><button class="btn y" data-act="join" id="joinBtn" disabled>Entra</button></div>
+    <p class="mut net" style="margin:12px 0 0">Collegamento in corso…</p>
+  </div>
+</section>
+
+<style>
+.plist{list-style:none;padding:0;margin:8px 0 0}.plist li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--line);margin-inline-end:6px}.dot.on{background:var(--yel);box-shadow:0 0 0 2px light-dark(#13203f,transparent)}
+.card{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center}
+.card .frame{border-color:var(--yel)}.card h3{font:28px/1.05 "Lilita One";margin:0 0 6px;overflow-wrap:anywhere}
+.links a{color:inherit;font-weight:800;margin-inline-end:12px}
+.veil{width:100%;min-height:80px;border:2px dashed var(--line);border-radius:14px;background:none;color:var(--ink);font:800 16px Nunito;cursor:pointer}
+@media(max-width:420px){.card{grid-template-columns:90px minmax(0,1fr)}}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.res button{background:none;border:2px solid var(--line);border-radius:14px;padding:8px;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.res .frame{border-width:4px}.res b{display:block;font-weight:800;margin-top:6px;line-height:1.2}.res small{display:block;line-height:1.3}
+</style>
+<section id="lobby" hidden>
+  <div class="tray">
+    <h2 style="font-size:24px">Passa il codice agli amici</h2>
+    <p class="mut" style="margin:4px 0 10px">Manda il link della partita: chi lo apre scrive il nome ed entra con il codice <b id="lcode"></b>.</p>
+    <button class="btn y" data-act="share">Invia il link agli amici</button>
+    <ul class="plist" id="lplayers"></ul>
+  </div>
+  <div class="tray">
+    <h2 style="font-size:24px">Il tuo personaggio segreto</h2>
+    <div id="pickForm" style="margin-top:10px">
+      <div class="row"><input type="text" id="sname" maxlength="50" placeholder="Es. Sofia Loren, Totti, Lady Gaga"><button class="btn" data-act="search">Cerca</button></div>
+      <small class="mut">Nessuno lo vede tranne te: resta salvato solo su questo telefono.</small>
+      <div class="res" id="results"></div>
+    </div>
+    <div class="scard"></div>
+  </div>
+  <div class="tray">
+    <button class="btn y" data-act="start" id="startBtn" style="width:100%">Inizia la partita</button>
+    <p class="mut" id="lhint" style="margin:8px 0 0"></p>
+  </div>
+</section>
+
+<style>
+.status{font:clamp(24px,6vw,32px)/1.1 "Lilita One";margin-top:18px;text-wrap:balance}
+.status q{color:var(--yel)}
+.ansq{font:24px/1.15 "Lilita One";margin:6px 0 14px;overflow-wrap:anywhere}
+.ansb{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chip{font:700 15px Nunito;min-height:40px;padding:6px 12px;border-radius:999px;border:2px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.chip.sel{background:var(--ink);color:var(--tray);border-color:var(--ink)}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.tile{background:var(--tray);color:var(--ink);border-radius:16px;padding:10px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.tile.turn{outline:4px solid var(--yel)}
+.tile h4{margin:8px 0 0;font:20px "Lilita One";overflow-wrap:anywhere}
+.tile ul{list-style:none;margin:6px 0 0;padding:0;font-size:14px}.tile li{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-top:1px solid var(--line)}
+em.a{font-style:normal;font-weight:800;font-size:13px;padding:0 7px;border-radius:6px;white-space:nowrap;align-self:start}
+em.si{background:var(--yel);color:#13203f}em.no{background:var(--red);color:#fff}em.boh{background:var(--line)}
+.log{margin-top:14px}.log summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.log ol{padding-inline-start:20px;margin:0}.log li{padding:3px 0}
+</style>
+<section id="play" hidden>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="tray" id="answerBox" hidden></div>
+  <div class="tray" id="askBox" hidden>
+    <div class="chips" id="modeChips">
+      <button class="chip sel" data-act="mode" data-m="q">Fai una domanda</button>
+      <button class="chip" data-act="mode" data-m="g">Prova a indovinare</button>
+    </div>
+    <b>A chi?</b><div class="chips" id="targets"></div>
+    <div class="row"><input type="text" id="qtext" maxlength="70" placeholder="Es. È un attore?"><button class="btn" data-act="send">Chiedi</button></div>
+    <div class="chips" id="sugs">
+      <button class="chip" data-act="sug">È un uomo?</button><button class="chip" data-act="sug">È italiano/a?</button><button class="chip" data-act="sug">È ancora vivo/a?</button>
+      <button class="chip" data-act="sug">Ha più di 50 anni?</button><button class="chip" data-act="sug">Fa l'attore o l'attrice?</button><button class="chip" data-act="sug">È un cantante?</button>
+      <button class="chip" data-act="sug">È uno sportivo?</button><button class="chip" data-act="sug">Ha i capelli scuri?</button><button class="chip" data-act="sug">Lavora in TV?</button>
+    </div>
+  </div>
+  <div class="tray scard" id="myTray"></div>
+  <div class="board" id="board"></div>
+  <details class="tray log"><summary>Cronologia delle domande</summary><ol id="log"></ol></details>
+</section>
+
+<style>
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#13203f;color:#fff;padding:12px 16px;border-radius:12px;font-weight:700;max-width:90vw;z-index:9}
+</style>
+<div id="toast" role="status" hidden></div>
+</div>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+const show=(s,on)=>{for(const el of document.querySelectorAll(s))el.hidden=!on};
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+const ANS={si:'Sì',no:'No',boh:'Non so'};
+const BROKER='wss://broker.hivemq.com:8884/mqtt',NS='indovinachi-famosi-q7k2/v1/';
+const okImg=u=>typeof u==='string'&&/^https:\/\/upload\.wikimedia\.org\//.test(u)?u:'';
+let me=LS.get('gc_me',null);if(!me||!me.id){me={id:rid(8),n:''};LS.set('gc_me',me)}
+let cli=null,connected=false,code=null,cache={},mine=null,secret=null,seen={},hb=null;
+const S={target:null,mode:'q',peek:false,G:null,results:[]};
+let tt;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,3200)}
+
+const clean=s=>({n:String(s.n||'').slice(0,24),j:+s.j||0,r:s.r?1:0,x:Array.isArray(s.x)?s.x.slice(0,400):[],v:+s.v||0,rv:typeof s.rv==='string'?s.rv.slice(0,80):'',ri:okImg(s.ri)});
+const online=()=>{const t=Date.now(),o=new Set([me.id]);for(const id in seen)if(t-seen[id]<50000)o.add(id);return o};
+
+function derive(){
+  const ps=Object.entries(cache).map(([id,s])=>({id,...s}));
+  const byId=Object.fromEntries(ps.map(p=>[p.id,p]));
+  let start=null;const asks=[],ans={},canc=new Set();
+  for(const p of ps)for(const a of p.x){if(!Array.isArray(a))continue;
+    if(a[0]==='s'&&Array.isArray(a[2])){const ts=+a[1]||0;if(!start||ts<start.ts||(ts===start.ts&&p.id<start.by))start={ts,by:p.id,order:a[2].filter(i=>typeof i==='string')}}
+    else if(a[0]==='q')asks.push({id:String(a[1]),seq:+a[2],from:p.id,to:String(a[3]),k:a[4]==='g'?'g':'q',t:String(a[5]||'').slice(0,70)});
+    else if(a[0]==='a'&&ANS[a[2]])ans[p.id+'|'+a[1]]=a[2];
+    else if(a[0]==='c')canc.add(p.id+'|'+a[1]);
+  }
+  const G={ps,byId,start,log:[],pending:null,turn:null,order:[],alive:[],score:{},over:false,winner:null,seq:0};
+  if(!start)return G;
+  const order=start.order.filter(id=>byId[id]);G.order=order;
+  const alive=new Set(order);order.forEach(id=>G.score[id]=0);
+  const next=i=>{for(let k=1;k<=order.length;k++){const j=(i+k)%order.length;if(alive.has(order[j]))return j}return i};
+  let ti=0,seq=0;
+  while(alive.size>1&&seq<1000){
+    const cur=order[ti];
+    const c=asks.filter(q=>q.seq===seq&&q.from===cur&&q.to!==cur&&alive.has(q.to)&&!canc.has(cur+'|'+q.id));
+    if(!c.length)break;
+    const q=c.find(x=>ans[x.to+'|'+x.id])||c[c.length-1];const a=ans[q.to+'|'+q.id];
+    if(!a){G.pending=q;break}
+    G.log.push({...q,a});
+    if(q.k==='g'&&a==='si'){alive.delete(q.to);G.score[cur]++}
+    seq++;ti=next(ti);
+  }
+  G.seq=seq;G.turn=order[ti]||null;G.alive=order.filter(id=>alive.has(id));
+  if(order.length>1&&alive.size<=1){G.over=true;G.winner=G.alive[0]||null;G.turn=null}
+  return G;
+}
+
+function send(topic,obj){if(cli)cli.publish(NS+code+topic,JSON.stringify(obj),{qos:1,retain:true})}
+function publish(){
+  if(!code)return;mine.v=(mine.v||0)+1;mine.n=me.n;cache[me.id]=mine;LS.set('gc_c_'+code,cache);
+  send('/p/'+me.id,{n:mine.n,j:mine.j,r:mine.r,x:mine.x,v:mine.v,rv:mine.rv||'',ri:mine.ri||''});
+  if(!connected)toast('Sei offline: la mossa partirà appena torna la connessione');
+  render();
+}
+const act=a=>{mine.x=[...mine.x,a];publish()};
+const beat=()=>{if(code)send('/on/'+me.id,{t:Date.now()})};
+
+function connect(){
+  if(!window.mqtt){$('.net').textContent='Non riesco a caricare il gioco: controlla la connessione e ricarica la pagina.';return}
+  cli=mqtt.connect(BROKER,{clientId:'ic_'+me.id+'_'+rid(4),keepalive:30,reconnectPeriod:2500,connectTimeout:12000});
+  cli.on('connect',()=>{connected=true;if(code){cli.subscribe(NS+code+'/#',{qos:1});beat();if(mine&&mine.v)send('/p/'+me.id,{n:mine.n,j:mine.j,r:mine.r,x:mine.x,v:mine.v,rv:mine.rv||'',ri:mine.ri||''})}render()});
+  cli.on('close',()=>{connected=false;render()});
+  cli.on('message',(topic,buf,pk)=>{
+    if(!code||!topic.startsWith(NS+code+'/'))return;
+    const [kind,id]=topic.slice((NS+code+'/').length).split('/');if(!id||!/^[a-z0-9]{4,16}$/.test(id))return;
+    let d;try{d=JSON.parse(buf.toString())}catch(e){return}if(!d||typeof d!=='object')return;
+    if(kind==='p'&&id!==me.id){const c=clean(d);if(!cache[id]||c.v>=cache[id].v){cache[id]=c;cache[me.id]=mine;LS.set('gc_c_'+code,cache)}seen[id]=seen[id]||0}
+    else if(kind==='on'&&id!==me.id){const t=pk&&pk.retain?(+d.t||0):Date.now();if(t>(seen[id]||0))seen[id]=Math.min(t,Date.now())}
+    render();
+  });
+}
+
+function joinGame(c){
+  c=String(c||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+  if(c.length!==4)return toast('Il codice è di 4 lettere');
+  if(!me.n)return toast('Scrivi prima il tuo nome');
+  code=c;LS.set('gc_cur',c);history.replaceState(null,'','#'+c);
+  cache=LS.get('gc_c_'+c,{})||{};seen={};
+  mine=cache[me.id]?clean(cache[me.id]):{n:me.n,j:Date.now(),r:0,x:[],v:0,rv:'',ri:''};
+  secret=LS.get('gc_s_'+c,null);S.target=null;S.mode='q';S.peek=false;S.results=[];
+  if(cli&&connected){cli.subscribe(NS+c+'/#',{qos:1});beat()}
+  clearInterval(hb);hb=setInterval(()=>{beat();render()},20000);
+  publish();
+}
+function leave(){if(cli&&code)cli.unsubscribe(NS+code+'/#');clearInterval(hb);code=null;LS.set('gc_cur',null);history.replaceState(null,'',location.pathname);render()}
+
+const nm=(G,id)=>esc((G.byId[id]&&G.byId[id].n)||'?')+(id===me.id?' (tu)':'');
+const gimg=n=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(n);
+const wiki=n=>'https://it.wikipedia.org/w/index.php?search='+encodeURIComponent(n);
+const qtxt=q=>q.k==='g'?`Sei ${q.t}?`:q.t;
+const face=(img,name)=>img?`<img src="${esc(img)}" alt="" referrerpolicy="no-referrer">`:`<b>${esc(String(name||'?').charAt(0).toUpperCase())}</b>`;
+
+async function search(){
+  const q=$('#sname').value.trim().slice(0,50);if(!q)return toast('Scrivi il nome di un personaggio famoso');
+  $('#results').innerHTML='<p class="mut">Cerco su Wikipedia…</p>';
+  const get=async lang=>{const u=`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=0&gsrlimit=6&gsrsearch=${encodeURIComponent(q)}&prop=pageimages|description&piprop=thumbnail&pithumbsize=320`;
+    const r=await fetch(u);const j=await r.json();return((j.query&&j.query.pages)||[]).sort((a,b)=>a.index-b.index).map(p=>({name:String(p.title||'').slice(0,80),d:String(p.description||'').slice(0,90),img:okImg(p.thumbnail&&p.thumbnail.source)}))};
+  try{let res=await get('it');if(!res.some(r=>r.img)){const en=await get('en');if(en.length)res=en}S.results=res}catch(e){S.results=[]}
+  S.results.push({name:q,d:'Usa il nome così, senza foto',img:''});
+  $('#results').innerHTML=S.results.map((r,i)=>`<button data-act="choose" data-i="${i}"><div class="frame" style="--h:${hue(r.name)}">${face(r.img,r.name)}</div><b>${esc(r.name)}</b><small class="mut">${esc(r.d)}</small></button>`).join('');
+}
+
+function secretHTML(G){
+  if(!secret)return'';
+  if(G&&G.start&&!S.peek)return`<button class="veil" data-act="peek">Tocca per vedere il tuo personaggio</button>`;
+  return`<div class="card" style="margin-top:12px"><div class="frame" style="--h:${hue(secret.name)}">${face(okImg(secret.img),secret.name)}</div><div>
+    <small class="mut">Sei</small><h3>${esc(secret.name)}</h3>
+    <div class="links"><a href="${gimg(secret.name)}" target="_blank" rel="noopener">Altre foto</a><a href="${wiki(secret.name)}" target="_blank" rel="noopener">Wikipedia</a></div>
+    <div class="row" style="margin-top:8px">${G&&G.start?'<button class="chip" data-act="peek">Nascondi</button>':'<button class="chip" data-act="chg">Cambia personaggio</button>'}</div>
+  </div></div>`;
+}
+
+function renderLobby(G){
+  const on=online();$('#lcode').textContent=code;
+  const ps=[...G.ps].sort((a,b)=>a.j-b.j||(a.id<b.id?-1:1)).filter(p=>on.has(p.id));
+  $('#lplayers').innerHTML=ps.map(p=>`<li><span><i class="dot on"></i>${nm(G,p.id)}</span><small class="mut">${p.r?'pronto':'sta scegliendo…'}</small></li>`).join('');
+  show('#pickForm',!secret);
+  for(const el of document.querySelectorAll('#lobby .scard'))el.innerHTML=secretHTML(null);
+  const ready=ps.filter(p=>p.r).length;
+  $('#startBtn').disabled=!(secret&&ready>=2);
+  $('#lhint').textContent=!secret?'Scegli il tuo personaggio per essere pronto.':ready<2?'Serve almeno un altro giocatore pronto.':`Pronti in ${ready}: chiunque può far partire il gioco.`;
+}
+
+function renderPlay(G){
+  const on=online(),inG=G.order.includes(me.id);let st='';
+  const ab=$('#answerBox');ab.hidden=true;
+  if(G.over){
+    st=G.winner?`Vince ${nm(G,G.winner)}! Nessuno ha scoperto il suo personaggio.`:'Partita finita';
+  }else if(G.pending){
+    const q=G.pending;
+    if(q.to===me.id){
+      st=`${nm(G,q.from)} ti fa una domanda`;ab.hidden=false;
+      ab.innerHTML=`<div class="ansq">${esc(qtxt(q))}</div><div class="ansb">${q.k==='g'
+        ?`<button class="btn y" data-act="ans" data-a="si">Sì, mi hai scoperto</button><button class="btn" data-act="ans" data-a="no">No</button>`
+        :`<button class="btn y" data-act="ans" data-a="si">Sì</button><button class="btn" data-act="ans" data-a="no">No</button><button class="btn g" data-act="ans" data-a="boh">Non so</button>`}</div>`;
+    }else{
+      st=`${nm(G,q.from)} chiede a ${nm(G,q.to)}: <q>${esc(qtxt(q))}</q>`;
+      if(q.from===me.id){ab.hidden=false;ab.innerHTML=`<p class="mut" style="margin:0 0 8px">In attesa della risposta${on.has(q.to)?'':' (non è collegato ora)'}.</p><button class="btn g" data-act="cancel">Ritira la domanda</button>`}
+    }
+  }else if(G.turn===me.id)st='Tocca a te! Scegli a chi chiedere.';
+  else st=`Tocca a ${nm(G,G.turn)}${on.has(G.turn)?'':' (non è collegato ora)'}`;
+  if(!inG&&!G.over)st+='<br><small class="mut" style="font-family:Nunito">Sei arrivato a partita iniziata: puoi guardare.</small>';
+  $('#status').innerHTML=st;
+  const canAsk=!G.over&&!G.pending&&G.turn===me.id;$('#askBox').hidden=!canAsk;
+  if(canAsk){
+    const others=G.alive.filter(id=>id!==me.id);if(!others.includes(S.target))S.target=others.length===1?others[0]:null;
+    $('#targets').innerHTML=others.map(id=>`<button class="chip${id===S.target?' sel':''}" data-act="target" data-id="${esc(id)}">${nm(G,id)}</button>`).join('');
+    for(const b of document.querySelectorAll('#modeChips .chip'))b.classList.toggle('sel',b.dataset.m===S.mode);
+    $('#sugs').hidden=S.mode!=='q';$('#qtext').placeholder=S.mode==='g'?'Chi pensi che sia? Es. Sofia Loren':'Es. È un attore?';
+  }
+  $('#myTray').hidden=!inG||!secret;$('#myTray').innerHTML=secretHTML(G);
+  $('#board').innerHTML=G.order.map(id=>{
+    const p=G.byId[id],down=!G.alive.includes(id);
+    const facts=G.log.filter(l=>l.to===id).map(l=>l.k==='g'
+      ?(l.a==='si'?`<li><span>Scoperto da ${nm(G,l.from)}</span></li>`:`<li><span>Non è ${esc(l.t)}</span><em class="a no">No</em></li>`)
+      :`<li><span>${esc(l.t)}</span><em class="a ${l.a}">${ANS[l.a]}</em></li>`).join('');
+    const rv=p.rv?`<li><span>Era <b>${esc(p.rv)}</b></span></li>`:'';
+    return`<div class="tile${down?' down':''}${G.turn===id?' turn':''}"><div class="frame flip" style="--h:${hue(p.n)}">${p.rv?face(p.ri,p.rv):face('',p.n)}</div>
+      <h4>${nm(G,id)}</h4><small class="mut"><i class="dot${on.has(id)?' on':''}"></i>${down?'scoperto':'in gioco'} · ${G.score[id]||0} pt</small><ul>${rv}${facts}</ul></div>`}).join('');
+  $('#log').innerHTML=G.log.map(l=>`<li>${nm(G,l.from)} → ${nm(G,l.to)}: ${esc(qtxt(l))} <em class="a ${l.a}">${ANS[l.a]}</em></li>`).join('')||'<li class="mut">Ancora nessuna domanda.</li>';
+}
+
+function render(){
+  $('#createBtn').disabled=false;$('#joinBtn').disabled=false;
+  for(const el of document.querySelectorAll('.net'))el.textContent=connected?'Collegato: pronto a giocare.':'Collegamento in corso…';
+  show('#home',!code);show('#hdrGame',!!code);
+  if(!code){show('#lobby',false);show('#play',false);return}
+  $('#codePill').textContent=code+(connected?'':' ·offline');
+  const G=derive();S.G=G;
+  show('#lobby',!G.start);show('#play',!!G.start);
+  if(secret&&G.start&&G.order.includes(me.id)&&(G.over||!G.alive.includes(me.id))&&mine.rv!==secret.name){mine.rv=secret.name;mine.ri=okImg(secret.img);publish();return}
+  G.start?renderPlay(G):renderLobby(G);
+}
+
+function sendQ(){
+  const G=S.G,t=$('#qtext').value.trim().slice(0,70);
+  if(!G||G.turn!==me.id||G.pending)return;
+  if(!S.target)return toast('Scegli a chi fare la domanda');
+  if(!t)return toast(S.mode==='g'?'Scrivi il nome del personaggio':'Scrivi la domanda');
+  $('#qtext').value='';act(['q',rid(5),G.seq,S.target,S.mode,t]);S.mode='q';
+}
+async function share(){
+  const url=location.origin+location.pathname+'#'+code,text=`Giochiamo a Indovina Chi con i personaggi famosi! Entra qui, codice ${code}: ${url}`;
+  try{if(navigator.share){await navigator.share({title:'Indovina Chi?',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);toast('Link copiato: incollalo nel gruppo')}catch(e){toast('Copia questo indirizzo: '+url)}
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,G=S.G;
+  if(a==='create'){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';joinGame(Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>L[x%L.length]).join(''))}
+  else if(a==='join')joinGame($('#joinCode').value);
+  else if(a==='leave')leave();
+  else if(a==='share')share();
+  else if(a==='search')search();
+  else if(a==='choose'){const r=S.results[+b.dataset.i];if(!r)return;secret={name:r.name,img:r.img};LS.set('gc_s_'+code,secret);$('#sname').value='';$('#results').innerHTML='';mine.r=1;publish()}
+  else if(a==='chg'){secret=null;LS.set('gc_s_'+code,null);mine.r=0;publish()}
+  else if(a==='peek'){S.peek=!S.peek;render()}
+  else if(a==='start'&&G&&!G.start){const on=online();const order=G.ps.filter(p=>p.r&&on.has(p.id)).sort((x,y)=>x.j-y.j||(x.id<y.id?-1:1)).map(p=>p.id);
+    if(order.length<2)return toast('Servono almeno due giocatori pronti');act(['s',Date.now(),order])}
+  else if(a==='mode'){S.mode=b.dataset.m;render()}
+  else if(a==='target'){S.target=b.dataset.id;render()}
+  else if(a==='sug'){$('#qtext').value=b.textContent;$('#qtext').focus()}
+  else if(a==='send')sendQ();
+  else if(a==='ans'&&G&&G.pending&&G.pending.to===me.id)act(['a',G.pending.id,b.dataset.a]);
+  else if(a==='cancel'&&G&&G.pending&&G.pending.from===me.id)act(['c',G.pending.id]);
+});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.target.id;if(id==='qtext')sendQ();else if(id==='sname')search();else if(id==='joinCode')joinGame(e.target.value)});
+const nameIn=$('#name');nameIn.value=me.n;
+nameIn.addEventListener('input',()=>{me.n=nameIn.value.trim().slice(0,20);LS.set('gc_me',me)});
+const h=(location.hash.slice(1)||'').toUpperCase();
+if(/^[A-Z]{4}$/.test(h))$('#joinCode').value=h;
+connect();
+const cur=LS.get('gc_cur',null);
+if(me.n&&cur&&(!/^[A-Z]{4}$/.test(h)||h===cur))joinGame(cur);else render();
+}
+</script>
+</body>
+</html>
